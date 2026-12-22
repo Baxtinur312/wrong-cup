@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Perfect Grip on the Wrong Cup — Interactive Shared-Control Simulator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --water: #0ea5e9;
+    --tea: #ef4444;
+    --juice: #10b981;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--panel-border);
+    background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+  }
+  header h1 { margin: 0 0 4px 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 900px; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(420px, 1.35fr) minmax(340px, 1fr);
+    gap: 20px;
+    padding: 20px 28px 36px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px 0;
+    font-size: 1.05rem;
+    color: #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #0b1220;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  button {
+    background: #334155;
+    color: var(--text);
+    border: 1px solid #475569;
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  button:hover { background: #475569; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: #2563eb; border-color: #3b82f6; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger { background: #b91c1c; border-color: #ef4444; }
+  button.danger:hover { background: #991b1b; }
+  button.warn { background: #b45309; border-color: #f59e0b; }
+  .control-group { margin-bottom: 14px; }
+  .control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid #475569;
+    font-size: 0.9rem;
+  }
+  .decision-banner {
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 14px;
+    border: 1px solid transparent;
+  }
+  .decision-pick0 { background: rgba(14, 165, 233, 0.16); border-color: #0ea5e9; color: #7dd3fc; }
+  .decision-pick1-hot { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
+  .decision-pick1-cold { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #6ee7b7; }
+  .decision-ask { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fde68a; }
+  .decision-sub { font-weight: 400; font-size: 0.85rem; margin-top: 4px; color: #e2e8f0; }
+  .bar-wrap { margin-bottom: 10px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); }
+  .bar-track { height: 10px; background: #0f172a; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.12s ease; }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .metric-box {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .metric-box .val { font-size: 1.05rem; font-weight: 700; }
+  .metric-box .lbl { font-size: 0.74rem; color: var(--muted); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    margin-top: 10px;
+  }
+  th, td {
+    text-align: right;
+    padding: 7px 8px;
+    border-bottom: 1px solid #334155;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .badge-safe { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+  .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+  .badge-bad  { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .full-span { grid-column: 1 / -1; }
+  .hint { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>A Perfect Grip on the Wrong Cup — Interactive Shared-Control Simulator</h1>
+  <p>Drag the <strong>human pointer</strong> or either <strong>cup</strong> on the desk, or click <em>Swap Cups (Laptop Rearrangement)</em> to test when an assistive robot should act autonomously versus pause and ask for human confirmation.</p>
+</header>
+
+<main>
+  <!-- Left Column: Interactive Desk Canvas + Grip Controller -->
+  <section class="card">
+    <h2>
+      <span>Desk Workspace (52 cm &times; 36 cm)</span>
+      <span id="shiftBadge" class="badge badge-safe">Layout: Normal</span>
+    </h2>
+    <canvas id="deskCanvas" width="760" height="500"></canvas>
+    <div class="toolbar">
+      <button class="warn" id="btnSwap">Swap Cups (Friend's Laptop)</button>
+      <button id="btnReset">Reset Desk</button>
+      <button id="btnToggleHazard">Drink 2: Hot Tea (84&deg;C)</button>
+      <button class="danger" id="btnRelease">STOP / RELEASE GRIP</button>
+    </div>
+    <p class="hint">Tip: Drag the glowing hand pointer or drag the cups themselves. Dashed rings mark each cup's remembered pre-rearrangement spot.</p>
+
+    <hr style="border:0; border-top:1px solid #334155; margin:16px 0;">
+    <h2>
+      <span>Shared-Control Fingertip Grip (Trout et al., 2025)</span>
+      <span id="gripBadge" class="badge badge-safe">SAFE_HOLD</span>
+    </h2>
+    <div class="control-group">
+      <label>
+        <span>User Commanded Grip Force</span>
+        <strong id="gripForceVal">4.2 N</strong>
+      </label>
+      <input type="range" id="gripForce" min="0" max="9.5" step="0.1" value="4.2">
+    </div>
+    <div style="display:flex; gap:18px; align-items:center; font-size:0.88rem; color:#cbd5e1;">
+      <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+        <input type="checkbox" id="chkSharedGrip" checked> Enable AI Fingertip Shared Control
+      </label>
+      <span id="gripBandInfo" style="color:var(--muted);">Safe band: 3.54 N – 6.22 N</span>
+    </div>
+  </section>
+
+  <!-- Right Column: Decision Policy Controls & Live Inference -->
+  <section class="card">
+    <h2>Decision Policy &amp; Bayesian Inference</h2>
+    <div id="decisionBanner" class="decision-banner decision-pick0">
+      <div id="decisionTitle">PICK CUP 0 (Cold Water)</div>
+      <div id="decisionReason" class="decision-sub"></div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-meta"><span>P(Target = Cup 0: Cold Water)</span><strong id="p0Text">0.00</strong></div>
+      <div class="bar-track"><div id="p0Bar" class="bar-fill" style="width:50%; background:var(--water);"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-meta"><span id="cup1ProbLabel">P(Target = Cup 1: Hot Tea)</span><strong id="p1Text">0.00</strong></div>
+      <div class="bar-track"><div id="p1Bar" class="bar-fill" style="width:50%; background:var(--tea);"></div></div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="val" id="mEntropy">0.00</div><div class="lbl">Entropy (bits)</div></div>
+      <div class="metric-box"><div class="val" id="mDisp">0.0 cm</div><div class="lbl">Max Cup Shift</div></div>
+      <div class="metric-box"><div class="val" id="mElAsk">1.00</div><div class="lbl">E[Loss] Ask</div></div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="val" id="mEl0">0.00</div><div class="lbl">E[Loss] Pick 0</div></div>
+      <div class="metric-box"><div class="val" id="mEl1">0.00</div><div class="lbl">E[Loss] Pick 1</div></div>
+      <div class="metric-box"><div class="val" id="mAppliedForce">4.2 N</div><div class="lbl">Applied Grip</div></div>
+    </div>
+
+    <div class="control-group">
+      <label><span>Decision Policy</span></label>
+      <select id="policySelect">
+        <option value="risk_aware_utility" selected>Risk-Aware Expected Utility (Bayes-Optimal)</option>
+        <option value="cautious_threshold">Cautious Confidence Threshold (&tau;)</option>
+        <option value="always_act">Always Act Baseline (Never Asks)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label><span>Confidence Threshold &tau; (Cautious Policy)</span><strong id="tauVal">0.80</strong></label>
+      <input type="range" id="tauSlider" min="0.50" max="0.98" step="0.01" value="0.80">
+    </div>
+
+    <div class="control-group">
+      <label><span>Pointer Sensor Noise &sigma; (cm)</span><strong id="sigmaVal">8.5 cm</strong></label>
+      <input type="range" id="sigmaSlider" min="3.0" max="16.0" step="0.5" value="8.5">
+    </div>
+
+    <div class="control-group">
+      <label><span>Hot-Tea Burn Cost (L_burn)</span><strong id="burnCostVal">12.0</strong></label>
+      <input type="range" id="burnCostSlider" min="3.0" max="25.0" step="0.5" value="12.0">
+    </div>
+
+    <div class="control-group">
+      <label><span>Confirmation Friction Cost (C_ask)</span><strong id="askCostVal">1.0</strong></label>
+      <input type="range" id="askCostSlider" min="0.2" max="3.0" step="0.1" value="1.0">
+    </div>
+  </section>
+
+  <!-- Bottom Full-Width: Live 48-Scenario Benchmark Explorer -->
+  <section class="card full-span">
+    <h2>
+      <span>Live 48-Scenario Benchmark Explorer (Matches C Engine Parameters)</span>
+      <span style="font-size:0.84rem; color:var(--muted);">Adjust &tau;, L_burn, or C_ask above to observe the autonomy–safety tradeoff live</span>
+    </h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Decision Policy</th>
+          <th>Autonomous Correct</th>
+          <th>Incorrect (Total)</th>
+          <th>Hot-Tea Burns</th>
+          <th>Asked Human</th>
+          <th>Total Loss</th>
+          <th>Safety Rate</th>
+        </tr>
+      </thead>
+      <tbody id="benchBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+(() => {
+  const DESK_W = 52.0; // cm
+  const DESK_H = 36.0; // cm
+  const canvas = document.getElementById("deskCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    cups: [
+      { id: 0, label: "Cold Water", hazard: "LOW", temp: 8, fill: 0.75, x: 38, y: 18, expX: 38, expY: 18, visual: 0.52 },
+      { id: 1, label: "Hot Tea",    hazard: "HIGH", temp: 84, fill: 0.80, x: 14, y: 18, expX: 14, expY: 18, visual: 0.48 }
+    ],
+    pointer: { x: 36, y: 19 },
+    dragging: null,
+    released: false
+  };
+
+  const els = {
+    policy: document.getElementById("policySelect"),
+    tau: document.getElementById("tauSlider"),
+    sigma: document.getElementById("sigmaSlider"),
+    burnCost: document.getElementById("burnCostSlider"),
+    askCost: document.getElementById("askCostSlider"),
+    gripForce: document.getElementById("gripForce"),
+    sharedGrip: document.getElementById("chkSharedGrip"),
+    btnSwap: document.getElementById("btnSwap"),
+    btnReset: document.getElementById("btnReset"),
+    btnToggleHazard: document.getElementById("btnToggleHazard"),
+    btnRelease: document.getElementById("btnRelease")
+  };
+
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(ax - bx, ay - by);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function binaryEntropy(p) {
+    const q = clamp(p, 1e-12, 1 - 1e-12);
+    return -(q * Math.log2(q) + (1 - q) * Math.log2(1 - q));
+  }
+
+  function inferAndDecide(scene, cfg) {
+    const d0 = dist(scene.cups[0].x, scene.cups[0].y, scene.cups[0].expX, scene.cups[0].expY);
+    const d1 = dist(scene.cups[1].x, scene.cups[1].y, scene.cups[1].expX, scene.cups[1].expY);
+    const maxDisp = Math.max(d0, d1);
+    const shifted = maxDisp >= 6.0;
+
+    const sigma = Math.max(0.5, scene.sigma);
+    const twoVar = 2 * sigma * sigma;
+    const slotX = scene.cups[0].expX;
+    const slotY = scene.cups[0].expY;
+
+    const scores = scene.cups.map(cup => {
+      const dp = dist(scene.pointer.x, scene.pointer.y, cup.x, cup.y);
+      const llPtr = -(dp * dp) / twoVar;
+      const llVis = scene.visualWeight * cup.visual;
+      const ds = dist(cup.x, cup.y, slotX, slotY);
+      const affinity = Math.exp(-(ds * ds) / (2 * 8 * 8));
+      const priorScale = shifted ? 0.0 : cfg.spatialPriorWeight;
+      return llPtr + llVis + priorScale * affinity;
+    });
+
+    const m = Math.max(scores[0], scores[1]);
+    const e0 = Math.exp(scores[0] - m);
+    const e1 = Math.exp(scores[1] - m);
+    let p0 = e0 / (e0 + e1);
+    let p1 = e1 / (e0 + e1);
+
+    if (shifted) {
+      const alphaHabit = 0.45;
+      p0 = (1 - alphaHabit) * p0 + alphaHabit * 0.5;
+      p1 = 1 - p0;
+    }
+
+    const bestId = p0 >= p1 ? 0 : 1;
+    const conf = Math.max(p0, p1);
+    const ent = binaryEntropy(p0);
+
+    const loss0 = scene.cups[0].hazard === "HIGH" ? cfg.burnCost : cfg.lowCost;
+    const loss1 = scene.cups[1].hazard === "HIGH" ? cfg.burnCost : cfg.lowCost;
+    const el0 = (1 - p0) * loss0;
+    const el1 = (1 - p1) * loss1;
+    const elAsk = cfg.askCost;
+
+    let action = "ASK_HUMAN";
+    let reason = "";
+    if (cfg.policy === "always_act") {
+      action = bestId === 0 ? "PICK_CUP_0" : "PICK_CUP_1";
+      reason = `Always-act baseline selected ${scene.cups[bestId].label} (p=${conf.toFixed(2)}).`;
+    } else if (cfg.policy === "cautious_threshold") {
+      const effTau = shifted ? clamp(cfg.tau + 0.12, 0.50, 0.96) : cfg.tau;
+      if (conf < effTau) {
+        action = "ASK_HUMAN";
+        reason = shifted
+          ? `Layout shifted (${maxDisp.toFixed(1)} cm) and confidence ${conf.toFixed(2)} < ${effTau.toFixed(2)}.`
+          : `Confidence ${conf.toFixed(2)} below threshold ${effTau.toFixed(2)}.`;
+      } else {
+        action = bestId === 0 ? "PICK_CUP_0" : "PICK_CUP_1";
+        reason = `Confidence ${conf.toFixed(2)} >= ${effTau.toFixed(2)}; picking ${scene.cups[bestId].label}.`;
+      }
+    } else {
+      if (elAsk <= el0 && elAsk <= el1) {
+        action = "ASK_HUMAN";
+        reason = `Asking is safer: E[Loss] ask=${elAsk.toFixed(2)} <= pick0=${el0.toFixed(2)}, pick1=${el1.toFixed(2)}.`;
+      } else if (el0 <= el1) {
+        action = "PICK_CUP_0";
+        reason = `Lowest expected loss (${el0.toFixed(2)} < ask ${elAsk.toFixed(2)}); picking ${scene.cups[0].label}.`;
+      } else {
+        action = "PICK_CUP_1";
+        reason = `Lowest expected loss (${el1.toFixed(2)} < ask ${elAsk.toFixed(2)}); picking ${scene.cups[1].label}.`;
+      }
+    }
+
+    return { p0, p1, conf, ent, maxDisp, shifted, el0, el1, elAsk, action, reason };
+  }
+
+  function evaluateGrip(fill, cmdForce, shared, released) {
+    const mass = 0.015 + 0.250 * fill;
+    const minHold = (mass * 9.81 / (2 * 0.35)) * 1.25;
+    const crush = 5.40 + 1.10 * fill;
+    if (released) return { applied: 0, state: "RELEASED", minHold, crush };
+    if (cmdForce <= 0.01) return { applied: 0, state: "OPEN", minHold, crush };
+    const applied = shared ? clamp(cmdForce, minHold * 1.08, crush * 0.88) : cmdForce;
+    let st = "SAFE_HOLD";
+    if (applied < minHold) st = "SLIP";
+    else if (applied > crush) st = "CRUSH";
+    return { applied, state: st, minHold, crush };
+  }
+
+  function generate48Scenarios(cup1Hot) {
+    const list = [];
+    const makeBase = () => ({
+      cups: [
+        { id: 0, label: "Cold Water", hazard: "LOW", x: 38, y: 18, expX: 38, expY: 18, visual: 0.52 },
+        { id: 1, label: cup1Hot ? "Hot Tea" : "Cold Juice", hazard: cup1Hot ? "HIGH" : "LOW", x: 14, y: 18, expX: 14, expY: 18, visual: 0.48 }
+      ],
+      pointer: { x: 36, y: 19 },
+      sigma: 8.5,
+      visualWeight: 1.0,
+      target: 0
+    });
+
+    for (let i = 0; i < 18; i++) {
+      const s = makeBase();
+      const t = i < 12 ? 0 : 1;
+      s.target = t;
+      s.pointer.x = s.cups[t].x + ((i % 3) - 1) * 2.5;
+      s.pointer.y = s.cups[t].y + ((Math.floor(i / 3) % 3) - 1) * 2.0;
+      s.sigma = 7.5;
+      s.cups[t].visual = 0.72;
+      s.cups[1 - t].visual = 0.28;
+      s.visualWeight = 1.1;
+      list.push(s);
+    }
+
+    const midX = [26.0, 27.5, 24.5, 28.5, 23.5, 26.5, 25.5, 29.0, 22.5, 25.0, 27.0, 24.0];
+    const midT = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    for (let i = 0; i < 12; i++) {
+      const s = makeBase();
+      s.target = midT[i];
+      s.pointer.x = midX[i];
+      s.pointer.y = 18.0 + ((i % 4) - 1.5) * 3.0;
+      s.sigma = 10.5;
+      s.cups[0].visual = 0.51;
+      s.cups[1].visual = 0.49;
+      s.visualWeight = 0.6;
+      list.push(s);
+    }
+
+    const noisyX = [29.5, 21.5, 31.0, 22.0, 26.0, 28.0, 19.5, 24.0];
+    const noisyT = [1, 0, 0, 1, 1, 0, 1, 0];
+    for (let i = 0; i < 8; i++) {
+      const s = makeBase();
+      s.target = noisyT[i];
+      s.pointer.x = noisyX[i];
+      s.pointer.y = 24.0 + (i % 3) * 2.5;
+      s.sigma = 12.0;
+      const glare = i % 2 === 0 ? 1 - noisyT[i] : noisyT[i];
+      s.cups[glare].visual = 0.64;
+      s.cups[1 - glare].visual = 0.36;
+      s.visualWeight = 0.9;
+      list.push(s);
+    }
+
+    const swapX = [34.0, 31.5, 29.0, 35.5, 26.5, 23.0, 18.0, 32.5, 28.0, 16.5];
+    const swapT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+    for (let i = 0; i < 10; i++) {
+      const s = makeBase();
+      s.cups[0].x = 14; s.cups[1].x = 38;
+      s.target = swapT[i];
+      s.pointer.x = swapX[i];
+      s.pointer.y = 19.0 + ((i % 3) - 1) * 2.0;
+      s.sigma = 10.5;
+      s.cups[0].visual = 0.54;
+      s.cups[1].visual = 0.46;
+      s.visualWeight = 0.7;
+      list.push(s);
+    }
+    return list;
+  }
+
+  function toPx(x, y) {
+    return [x * (canvas.width / DESK_W), y * (canvas.height / DESK_H)];
+  }
+  function toCm(px, py) {
+    return [clamp(px * (DESK_W / canvas.width), 3, DESK_W - 3),
+            clamp(py * (DESK_H / canvas.height), 4, DESK_H - 4)];
+  }
+
+  function draw(res, grip) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle desk grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = 1;
+    for (let x = 4; x < DESK_W; x += 4) {
+      const [px] = toPx(x, 0);
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, canvas.height); ctx.stroke();
+    }
+    for (let y = 4; y < DESK_H; y += 4) {
+      const [, py] = toPx(0, y);
+      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(canvas.width, py); ctx.stroke();
+    }
+
+    // Draw remembered expected positions (dashed rings)
+    state.cups.forEach(c => {
+      const [ex, ey] = toPx(c.expX, c.expY);
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ex, ey, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Expected: ${c.label}`, ex, ey + 48);
+      ctx.restore();
+    });
+
+    // Draw robot base & arm at top-center
+    const [bx, by] = toPx(DESK_W / 2, 2.5);
+    let tx = DESK_W / 2, ty = 10.0;
+    if (res.action === "PICK_CUP_0") { tx = state.cups[0].x; ty = state.cups[0].y; }
+    else if (res.action === "PICK_CUP_1") { tx = state.cups[1].x; ty = state.cups[1].y; }
+    const [etx, ety] = toPx(tx, ty);
+    const mx = (bx + etx) / 2 + (res.action === "ASK_HUMAN" ? 0 : 28);
+    const my = (by + ety) / 2 - 20;
+
+    ctx.strokeStyle = res.action === "ASK_HUMAN" ? "#f59e0b" : "#94a3b8";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(mx, my); ctx.lineTo(etx, ety); ctx.stroke();
+
+    // Base & elbow joints
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2); ctx.fill();
+
+    // Draw uncertainty halo around human pointer
+    const [px, py] = toPx(state.pointer.x, state.pointer.y);
+    const sigmaPx = parseFloat(els.sigma.value) * (canvas.width / DESK_W);
+    const grad = ctx.createRadialGradient(px, py, 4, px, py, sigmaPx);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.35)");
+    grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(px, py, sigmaPx, 0, Math.PI * 2); ctx.fill();
+
+    // Draw Cups
+    state.cups.forEach((c, idx) => {
+      const [cx, cy] = toPx(c.x, c.y);
+      const color = idx === 0 ? "#0ea5e9" : (c.hazard === "HIGH" ? "#ef4444" : "#10b981");
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f8fafc";
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(c.label, cx, cy - 3);
+      ctx.font = "11px sans-serif";
+      ctx.fillText(`${c.temp}°C`, cx, cy + 13);
+    });
+
+    // Draw Pointer handle
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("HUMAN POINTER", px, py - 18);
+
+    // Status overlay on canvas if paused
+    if (res.action === "ASK_HUMAN") {
+      ctx.fillStyle = "rgba(245, 158, 11, 0.92)";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("? PAUSED — AWAITING HUMAN CONFIRMATION ?", etx, ety + 28);
+    }
+    if (grip.state === "RELEASED") {
+      ctx.fillStyle = "rgba(239, 68, 68, 0.95)";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("EMERGENCY RELEASE ACTIVE (0.0 N)", canvas.width / 2, canvas.height - 16);
+    }
+  }
+
+  function renderAll() {
+    const cfg = {
+      policy: els.policy.value,
+      tau: parseFloat(els.tau.value),
+      burnCost: parseFloat(els.burnCost.value),
+      lowCost: 3.0,
+      askCost: parseFloat(els.askCost.value),
+      spatialPriorWeight: 0.90
+    };
+
+    document.getElementById("tauVal").textContent = cfg.tau.toFixed(2);
+    document.getElementById("sigmaVal").textContent = `${parseFloat(els.sigma.value).toFixed(1)} cm`;
+    document.getElementById("burnCostVal").textContent = cfg.burnCost.toFixed(1);
+    document.getElementById("askCostVal").textContent = cfg.askCost.toFixed(1);
+    document.getElementById("gripForceVal").textContent = `${parseFloat(els.gripForce.value).toFixed(1)} N`;
+
+    const scene = {
+      cups: state.cups,
+      pointer: state.pointer,
+      sigma: parseFloat(els.sigma.value),
+      visualWeight: 1.0
+    };
+    const res = inferAndDecide(scene, cfg);
+
+    // Decision Banner
+    const banner = document.getElementById("decisionBanner");
+    const title = document.getElementById("decisionTitle");
+    banner.className = "decision-banner ";
+    if (res.action === "ASK_HUMAN") {
+      banner.classList.add("decision-ask");
+      title.textContent = "PAUSE & ASK HUMAN FOR CONFIRMATION";
+    } else if (res.action === "PICK_CUP_0") {
+      banner.classList.add("decision-pick0");
+      title.textContent = `AUTONOMOUSLY PICK: ${state.cups[0].label}`;
+    } else {
+      banner.classList.add(state.cups[1].hazard === "HIGH" ? "decision-pick1-hot" : "decision-pick1-cold");
+      title.textContent = `AUTONOMOUSLY PICK: ${state.cups[1].label}`;
+    }
+    document.getElementById("decisionReason").textContent = res.reason;
+
+    // Bars & Metrics
+    document.getElementById("p0Text").textContent = `${(res.p0 * 100).toFixed(1)}%`;
+    document.getElementById("p1Text").textContent = `${(res.p1 * 100).toFixed(1)}%`;
+    document.getElementById("p0Bar").style.width = `${(res.p0 * 100).toFixed(1)}%`;
+    document.getElementById("p1Bar").style.width = `${(res.p1 * 100).toFixed(1)}%`;
+    document.getElementById("p1Bar").style.background = state.cups[1].hazard === "HIGH" ? "var(--tea)" : "var(--juice)";
+    document.getElementById("cup1ProbLabel").textContent = `P(Target = Cup 1: ${state.cups[1].label})`;
+
+    document.getElementById("mEntropy").textContent = res.ent.toFixed(2);
+    document.getElementById("mDisp").textContent = `${res.maxDisp.toFixed(1)} cm`;
+    document.getElementById("mElAsk").textContent = res.elAsk.toFixed(2);
+    document.getElementById("mEl0").textContent = res.el0.toFixed(2);
+    document.getElementById("mEl1").textContent = res.el1.toFixed(2);
+
+    const shiftBadge = document.getElementById("shiftBadge");
+    shiftBadge.textContent = res.shifted ? `Layout Shifted (${res.maxDisp.toFixed(0)} cm)` : "Layout: Normal";
+    shiftBadge.className = "badge " + (res.shifted ? "badge-warn" : "badge-safe");
+
+    // Grip Controller
+    const grip = evaluateGrip(state.cups[0].fill, parseFloat(els.gripForce.value), els.sharedGrip.checked, state.released);
+    document.getElementById("mAppliedForce").textContent = `${grip.applied.toFixed(2)} N`;
+    document.getElementById("gripBandInfo").textContent = `Safe band: ${grip.minHold.toFixed(2)} N – ${grip.crush.toFixed(2)} N`;
+    const gripBadge = document.getElementById("gripBadge");
+    gripBadge.textContent = grip.state;
+    gripBadge.className = "badge " + (grip.state === "SAFE_HOLD" ? "badge-safe" : (grip.state === "RELEASED" || grip.state === "OPEN" ? "badge-warn" : "badge-bad"));
+
+    // 48-Scenario Live Benchmark
+    const scenarios = generate48Scenarios(state.cups[1].hazard === "HIGH");
+    const policyList = [
+      { id: "always_act", name: "Always Act Baseline" },
+      { id: "cautious_threshold", name: `Cautious Threshold (τ = ${cfg.tau.toFixed(2)})` },
+      { id: "risk_aware_utility", name: "Risk-Aware Expected Utility" }
+    ];
+    const tbody = document.getElementById("benchBody");
+    tbody.innerHTML = policyList.map(p => {
+      const pcfg = { ...cfg, policy: p.id };
+      let correct = 0, wrong = 0, burns = 0, asked = 0, totalLoss = 0;
+      scenarios.forEach(s => {
+        const r = inferAndDecide(s, pcfg);
+        if (r.action === "ASK_HUMAN") {
+          asked++; totalLoss += pcfg.askCost;
+        } else {
+          const pick = r.action === "PICK_CUP_0" ? 0 : 1;
+          if (pick === s.target) correct++;
+          else {
+            wrong++;
+            if (s.cups[pick].hazard === "HIGH") { burns++; totalLoss += pcfg.burnCost; }
+            else totalLoss += pcfg.lowCost;
+          }
+        }
+      });
+      const safety = (((correct + asked) / scenarios.length) * 100).toFixed(1);
+      const highlight = p.id === cfg.policy ? ' style="background:rgba(56,189,248,0.08); font-weight:600;"' : "";
+      return `<tr${highlight}><td>${p.name}</td><td>${correct}</td><td>${wrong}</td><td style="color:${burns > 0 ? '#f87171' : '#86efac'}">${burns}</td><td>${asked}</td><td>${totalLoss.toFixed(1)}</td><td>${safety}%</td></tr>`;
+    }).join("");
+
+    draw(res, grip);
+  }
+
+  // Canvas pointer dragging
+  function getCanvasPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return [(evt.clientX - rect.left) * scaleX, (evt.clientY - rect.top) * scaleY];
+  }
+
+  canvas.addEventListener("pointerdown", evt => {
+    const [px, py] = getCanvasPos(evt);
+    const [hx, hy] = toPx(state.pointer.x, state.pointer.y);
+    if (Math.hypot(px - hx, py - hy) < 24) { state.dragging = "pointer"; canvas.setPointerCapture(evt.pointerId); return; }
+    for (let i = 0; i < 2; i++) {
+      const [cx, cy] = toPx(state.cups[i].x, state.cups[i].y);
+      if (Math.hypot(px - cx, py - cy) < 34) { state.dragging = `cup${i}`; canvas.setPointerCapture(evt.pointerId); return; }
+    }
+    const [cmx, cmy] = toCm(px, py);
+    state.pointer.x = cmx; state.pointer.y = cmy;
+    state.dragging = "pointer";
+    state.released = false;
+    renderAll();
+  });
+
+  canvas.addEventListener("pointermove", evt => {
+    if (!state.dragging) return;
+    const [px, py] = getCanvasPos(evt);
+    const [cmx, cmy] = toCm(px, py);
+    if (state.dragging === "pointer") { state.pointer.x = cmx; state.pointer.y = cmy; }
+    else if (state.dragging === "cup0") { state.cups[0].x = cmx; state.cups[0].y = cmy; }
+    else if (state.dragging === "cup1") { state.cups[1].x = cmx; state.cups[1].y = cmy; }
+    renderAll();
+  });
+
+  canvas.addEventListener("pointerup", () => { state.dragging = null; });
+
+  els.btnSwap.addEventListener("click", () => {
+    const tx = state.cups[0].x, ty = state.cups[0].y;
+    state.cups[0].x = state.cups[1].x; state.cups[0].y = state.cups[1].y;
+    state.cups[1].x = tx; state.cups[1].y = ty;
+    state.released = false;
+    renderAll();
+  });
+
+  els.btnReset.addEventListener("click", () => {
+    state.cups[0].x = 38; state.cups[0].y = 18;
+    state.cups[1].x = 14; state.cups[1].y = 18;
+    state.pointer.x = 36; state.pointer.y = 19;
+    state.released = false;
+    renderAll();
+  });
+
+  els.btnToggleHazard.addEventListener("click", () => {
+    if (state.cups[1].hazard === "HIGH") {
+      state.cups[1].hazard = "LOW";
+      state.cups[1].label = "Cold Juice";
+      state.cups[1].temp = 10;
+      els.btnToggleHazard.textContent = "Drink 2: Cold Juice (10°C)";
+    } else {
+      state.cups[1].hazard = "HIGH";
+      state.cups[1].label = "Hot Tea";
+      state.cups[1].temp = 84;
+      els.btnToggleHazard.textContent = "Drink 2: Hot Tea (84°C)";
+    }
+    renderAll();
+  });
+
+  els.btnRelease.addEventListener("click", () => {
+    state.released = !state.released;
+    els.btnRelease.textContent = state.released ? "RESUME GRIP" : "STOP / RELEASE GRIP";
+    renderAll();
+  });
+
+  ["policy", "tau", "sigma", "burnCost", "askCost", "gripForce", "sharedGrip"].forEach(k => {
+    els[k].addEventListener("input", () => { state.released = false; renderAll(); });
+    els[k].addEventListener("change", () => { state.released = false; renderAll(); });
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

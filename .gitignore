@@ -1,0 +1,7 @@
+wrong-cup-sim
+test_decision
+test_decision_san
+*.o
+*.dSYM/
+__pycache__/
+.DS_Store

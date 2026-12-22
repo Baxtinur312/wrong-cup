@@ -1,0 +1,8 @@
+A Perfect Grip on the Wrong Cup — 48-Scenario Benchmark
+Parameters: tau=0.80, burn_cost=12.0, low_cost=3.0, ask_cost=1.0
+
+Policy                 | Correct | Incorrect | Burns |  Ask Help | Total Loss |  Safety %
+-----------------------+---------+-----------+-------+-----------+------------+----------
+always_act             |      33 |        15 |     6 |         0 |      99.00 |     68.8%
+cautious_threshold     |      22 |         1 |     0 |        25 |      28.00 |     97.9%
+risk_aware_utility     |      29 |         3 |     0 |        16 |      25.00 |     93.8%

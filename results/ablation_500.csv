@@ -1,0 +1,7 @@
+condition,policy,correct,incorrect,burns,asked_help,total_loss,autonomous_rate,safety_rate
+hot_tea_vs_cold_water,always_act,363,137,71,0,1050.00,1.0000,0.7260
+hot_tea_vs_cold_water,cautious_threshold,263,18,2,219,291.00,0.5620,0.9640
+hot_tea_vs_cold_water,risk_aware_utility,304,51,0,145,298.00,0.7100,0.8980
+two_cold_drinks,always_act,363,137,0,0,411.00,1.0000,0.7260
+two_cold_drinks,cautious_threshold,263,18,0,219,273.00,0.5620,0.9640
+two_cold_drinks,risk_aware_utility,329,100,0,71,371.00,0.8580,0.8000

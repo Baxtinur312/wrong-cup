@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with GCC (-Wall -Wextra -Werror)
+        run: make CC=gcc clean all test
+
+      - name: Build and test with ASan + UBSan
+        run: make CC=gcc sanitize
+
+      - name: Verify CLI benchmark & grip demo
+        run: |
+          ./wrong-cup-sim benchmark
+          ./wrong-cup-sim grip-demo
+          ./wrong-cup-sim ablation-csv > /tmp/ablation.csv
+          head -n 7 /tmp/ablation.csv
+
+      - name: Validate interactive simulator JavaScript syntax
+        run: |
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("web/index.html", "utf8");
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!m) throw new Error("Missing script tag");
+            new Function(m[1]);
+            console.log("web/index.html JS syntax valid");
+          '
